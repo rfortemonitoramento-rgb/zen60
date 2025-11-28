@@ -1,0 +1,6 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="32" cy="32" r="32" fill="#14b8a6"/>
+  <path d="M32 16C32 16 24 22 24 32C24 38 28 44 32 48C36 44 40 38 40 32C40 22 32 16 32 16Z" fill="white" opacity="0.9"/>
+  <path d="M28 28C28 28 26 30 26 34C26 36 27 38 28 40C29 38 30 36 30 34C30 30 28 28 28 28Z" fill="white" opacity="0.5"/>
+  <path d="M36 28C36 28 34 30 34 34C34 36 35 38 36 40C37 38 38 36 38 34C38 30 36 28 36 28Z" fill="white" opacity="0.5"/>
+</svg>
