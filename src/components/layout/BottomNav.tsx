@@ -1,4 +1,4 @@
-import { Home, Library, User, Heart } from 'lucide-react';
+import { Home, Library, User, Heart, Trophy, Target } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 interface BottomNavProps {
@@ -9,9 +9,10 @@ interface BottomNavProps {
 export const BottomNav = ({ currentTab, onTabChange }: BottomNavProps) => {
   const tabs = [
     { id: 'home', label: 'Home', icon: Home },
-    { id: 'library', label: 'Biblioteca', icon: Library },
+    { id: 'achievements', label: 'Conquistas', icon: Trophy },
+    { id: 'challenges', label: 'Desafios', icon: Target },
+    { id: 'library', label: 'Estatísticas', icon: Library },
     { id: 'profile', label: 'Perfil', icon: User },
-    { id: 'premium', label: 'Premium', icon: Heart },
   ];
 
   return (

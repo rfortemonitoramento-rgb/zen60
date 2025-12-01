@@ -1,10 +1,5 @@
-export type EmotionType = 'anxious' | 'tired' | 'irritated' | 'unfocused' | 'calm' | 'energized';
-
+// User types
 export type RoutineIntensity = 'light' | 'medium' | 'heavy';
-
-export type PauseCategory = 'breathing' | 'meditation' | 'stretching' | 'motivation' | 'focus';
-
-export type FeedbackType = 'better' | 'same' | 'tense';
 
 export interface UserProfile {
   id: string;
@@ -21,21 +16,41 @@ export interface UserPreferences {
   userId: string;
   favoriteEmotions: EmotionType[];
   favoriteCategories: PauseCategory[];
-  preferredTimes: string[];
+  preferredTimes: number[];
   completedOnboarding: boolean;
 }
 
-export interface PauseSession {
-  id: string;
+export interface UserStats {
   userId: string;
-  pauseId: string;
-  emotion: EmotionType;
-  startedAt: string;
-  completedAt?: string;
-  feedbackBefore?: EmotionType;
-  feedbackAfter?: FeedbackType;
-  audioPlayed: boolean;
+  totalPauses: number;
+  totalMinutes: number;
+  currentStreak: number;
+  longestStreak: number;
+  lastPauseDate?: string;
+  badges: Badge[];
+  // Gamification V2
+  level: number;
+  xp: number;
+  xpToNextLevel: number;
+  favoriteTimeOfDay?: string;
+  mostUsedEmotion?: EmotionType;
+  mostUsedCategory?: PauseCategory;
+  totalMinutesThisWeek: number;
+  totalMinutesThisMonth: number;
+  perfectDays: number;
+  achievementsUnlocked: number;
 }
+
+// Pause types
+export type PauseCategory =
+  | 'breathing'
+  | 'meditation'
+  | 'stretching'
+  | 'visualization'
+  | 'gratitude'
+  | 'energy'
+  | 'focus'
+  | 'sleep';
 
 export interface Pause {
   id: string;
@@ -44,21 +59,51 @@ export interface Pause {
   category: PauseCategory;
   duration: number;
   audioUrl?: string;
-  textContent: string;
+  backgroundMusicUrl?: string;
+  voiceGuideUrl?: string;
+  scriptText: string;
   isPremium: boolean;
-  emotions: EmotionType[];
-  thumbnail?: string;
 }
 
-export interface UserStats {
+// Emotion types
+export type EmotionType = 'anxious' | 'tired' | 'irritated' | 'unfocused' | 'calm';
+
+export interface Emotion {
+  id: EmotionType;
+  label: string;
+  icon: string;
+  color: string;
+}
+
+// Feedback types
+export type FeedbackType = 'better' | 'same' | 'worse';
+
+export interface FeedbackOption {
+  value: FeedbackType;
+  label: string;
+  icon: string;
+}
+
+// Session types
+export interface PauseSession {
+  id: string;
   userId: string;
-  totalSessions: number;
-  totalMinutes: number;
-  currentStreak: number;
-  longestStreak: number;
-  mostFrequentEmotion: EmotionType;
-  bestTimeOfDay: string;
-  badges: Badge[];
+  pauseId: string;
+  emotionBefore: EmotionType;
+  feedbackAfter?: FeedbackType;
+  completed: boolean;
+  startedAt: string;
+  completedAt?: string;
+}
+
+// Subscription types
+export interface SubscriptionPlan {
+  id: string;
+  name: string;
+  priceBrl: number;
+  interval: 'month' | 'year';
+  features: string[];
+  isActive: boolean;
 }
 
 export interface Badge {
@@ -66,14 +111,93 @@ export interface Badge {
   name: string;
   description: string;
   icon: string;
-  unlockedAt?: string;
+  unlockedAt: string;
 }
 
-export interface SubscriptionPlan {
+// Gamification V2 types
+export type AchievementCategory =
+  | 'streak'
+  | 'total_pauses'
+  | 'consistency'
+  | 'variety'
+  | 'premium'
+  | 'social';
+
+export interface Achievement {
   id: string;
-  name: string;
-  price: number;
-  interval: 'month' | 'year';
-  features: string[];
-  popular?: boolean;
+  code: string;
+  title: string;
+  description: string;
+  category: AchievementCategory;
+  icon: string;
+  xpReward: number;
+  requirementValue?: number;
+  requirementDescription: string;
+  isHidden: boolean;
+}
+
+export interface UserAchievement {
+  id: string;
+  userId: string;
+  achievementId: string;
+  unlockedAt: string;
+}
+
+export type ChallengeType = 'daily' | 'weekly' | 'monthly' | 'special';
+export type ChallengeStatus = 'active' | 'completed' | 'expired' | 'failed';
+
+export interface Challenge {
+  id: string;
+  title: string;
+  description: string;
+  type: ChallengeType;
+  targetValue: number;
+  xpReward: number;
+  isPremium: boolean;
+  startsAt?: string;
+  endsAt?: string;
+  isActive: boolean;
+}
+
+export interface UserChallenge {
+  id: string;
+  userId: string;
+  challengeId: string;
+  currentProgress: number;
+  targetValue: number;
+  status: ChallengeStatus;
+  startedAt: string;
+  completedAt?: string;
+}
+
+export interface MoodHistory {
+  id: string;
+  userId: string;
+  emotionBefore: EmotionType;
+  emotionAfter?: EmotionType;
+  feedback?: FeedbackType;
+  notes?: string;
+  recordedAt: string;
+}
+
+// Audio types
+export interface AudioFile {
+  id: string;
+  pauseId?: string;
+  fileType: 'voice_guide' | 'background_music' | 'ambient_sound';
+  fileName: string;
+  storagePath: string;
+  fileSizeKb?: number;
+  durationSeconds?: number;
+  mimeType: string;
+  isPremium: boolean;
+  uploadedAt: string;
+}
+
+export interface UserAudioCache {
+  id: string;
+  userId: string;
+  audioFileId: string;
+  cachedAt: string;
+  lastAccessedAt: string;
 }

@@ -10,6 +10,8 @@ import { PausePage } from './pages/PausePage';
 import { StatsPage } from './pages/StatsPage';
 import { PremiumPage } from './pages/PremiumPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { AchievementsPage } from './pages/AchievementsPage';
+import { ChallengesPage } from './pages/ChallengesPage';
 import { Pause, EmotionType, FeedbackType } from './types';
 import { Toaster } from './components/ui/toaster';
 import { useToast } from './hooks/use-toast';
@@ -106,6 +108,8 @@ function App() {
       <Header />
       <main className="min-h-screen bg-background">
         {currentTab === 'home' && <HomePage onStartPause={handleStartPause} />}
+        {currentTab === 'achievements' && <AchievementsPage />}
+        {currentTab === 'challenges' && <ChallengesPage />}
         {currentTab === 'library' && <StatsPage />}
         {currentTab === 'profile' && <ProfilePage />}
         {currentTab === 'premium' && <PremiumPage />}

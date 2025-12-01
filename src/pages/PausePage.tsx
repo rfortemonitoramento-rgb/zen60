@@ -2,10 +2,14 @@ import { useEffect, useState } from 'react';
 import { CircularTimer } from '../components/features/CircularTimer';
 import { FeedbackModal } from '../components/features/FeedbackModal';
 import { Button } from '../components/ui/button';
-import { Pause as PauseIcon, Play, VolumeX, Volume2 } from 'lucide-react';
+import { Pause as PauseIcon, Play, VolumeX, Volume2, Mic } from 'lucide-react';
 import { useTimer } from '../hooks/useTimer';
 import { useAudio } from '../hooks/useAudio';
+import { useTextToSpeech } from '../hooks/useTextToSpeech';
+import { useGoogleTTS } from '../hooks/useGoogleTTS';
+import { isGoogleTTSEnabled } from '../lib/googleTTS';
 import { Pause, EmotionType, FeedbackType } from '../types';
+import { useToast } from '../hooks/use-toast';
 
 interface PausePageProps {
   pause: Pause;
@@ -16,6 +20,8 @@ interface PausePageProps {
 export const PausePage = ({ pause, emotion, onComplete }: PausePageProps) => {
   const [showFeedback, setShowFeedback] = useState(false);
   const [showText, setShowText] = useState(false);
+  const [useVoiceGuide, setUseVoiceGuide] = useState(false);
+  const { toast } = useToast();
 
   const { timeRemaining, isRunning, start, pause: pauseTimer, progress } = useTimer(
     pause.duration,
@@ -26,19 +32,99 @@ export const PausePage = ({ pause, emotion, onComplete }: PausePageProps) => {
     pause.audioUrl
   );
 
+  // Text-to-Speech nativo do navegador (fallback)
+  const { speak, cancel, isSpeaking, isSupported } = useTextToSpeech({
+    rate: 0.75,
+    pitch: 0.85,
+    volume: 0.9,
+  });
+
+  // Google Cloud TTS (se configurado)
+  const googleTTS = useGoogleTTS({
+    voiceType: pause.category === 'motivation' ? 'motivation' : 
+               pause.category === 'focus' ? 'focus' : 'meditation',
+    autoCache: true,
+    useSSML: true,
+  });
+
+  const hasGoogleTTS = isGoogleTTSEnabled();
+
   useEffect(() => {
-    if (isRunning && !isMuted && pause.audioUrl) {
-      play();
+    if (isRunning) {
+      // Play background music
+      if (!isMuted && pause.audioUrl) {
+        play();
+      }
+      
+      // Start voice guide if enabled
+      if (useVoiceGuide) {
+        if (hasGoogleTTS) {
+          // Usar Google TTS (voz mais realista)
+          googleTTS.speak(pause.textContent).then((url) => {
+            if (url) {
+              const audio = new Audio(url);
+              audio.play();
+            }
+          });
+        } else if (isSupported) {
+          // Fallback para TTS do navegador
+          speak(pause.textContent);
+        }
+      }
     } else {
       pauseAudio();
+      cancel();
+      if (hasGoogleTTS) {
+        googleTTS.cancel();
+      }
     }
-  }, [isRunning, isMuted]);
+  }, [isRunning, isMuted, useVoiceGuide]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      pauseAudio();
+      cancel();
+      if (hasGoogleTTS) {
+        googleTTS.cancel();
+      }
+    };
+  }, []);
 
   const handleTogglePlay = () => {
     if (isRunning) {
       pauseTimer();
     } else {
       start();
+      
+      // Show TTS info on first use
+      if (useVoiceGuide && isSupported) {
+        toast({
+          title: '🎙️ Guia de voz ativado',
+          description: 'Ouça as instruções relaxantes',
+        });
+      }
+    }
+  };
+
+  const handleToggleVoiceGuide = () => {
+    if (!hasGoogleTTS && !isSupported) {
+      toast({
+        title: 'Voz não disponível',
+        description: 'Configure Google TTS ou use navegador compatível',
+        variant: 'destructive',
+      });
+      return;
+    }
+    
+    setUseVoiceGuide(!useVoiceGuide);
+    
+    if (!useVoiceGuide) {
+      const voiceType = hasGoogleTTS ? 'Google Cloud (Premium)' : 'Navegador (Gratuita)';
+      toast({
+        title: `🎙️ Guia de voz ativado`,
+        description: `Voz: ${voiceType}`,
+      });
     }
   };
 
@@ -104,7 +190,8 @@ export const PausePage = ({ pause, emotion, onComplete }: PausePageProps) => {
               </Button>
             </div>
 
-            <div className="flex justify-center gap-4">
+            <div className="flex flex-wrap justify-center gap-3">
+              {/* Background music toggle */}
               {pause.audioUrl && (
                 <Button
                   onClick={toggleMute}
@@ -115,17 +202,31 @@ export const PausePage = ({ pause, emotion, onComplete }: PausePageProps) => {
                   {isMuted ? (
                     <>
                       <VolumeX className="h-4 w-4" />
-                      Sem áudio
+                      Música: OFF
                     </>
                   ) : (
                     <>
                       <Volume2 className="h-4 w-4" />
-                      Com áudio
+                      Música: ON
                     </>
                   )}
                 </Button>
               )}
 
+              {/* Voice guide toggle */}
+              <Button
+                onClick={handleToggleVoiceGuide}
+                variant={useVoiceGuide ? 'default' : 'outline'}
+                size="sm"
+                className="gap-2"
+                disabled={googleTTS.isLoading}
+              >
+                <Mic className="h-4 w-4" />
+                {googleTTS.isLoading ? 'Carregando...' : `Voz: ${useVoiceGuide ? 'ON' : 'OFF'}`}
+                {hasGoogleTTS && <span className="text-xs opacity-70">✨</span>}
+              </Button>
+
+              {/* Show text toggle */}
               <Button
                 onClick={() => setShowText(!showText)}
                 variant="outline"
@@ -137,11 +238,24 @@ export const PausePage = ({ pause, emotion, onComplete }: PausePageProps) => {
           </div>
 
           {/* Instructions */}
-          <div className="zen-card p-4 bg-primary/5 border-primary/20">
+          <div className="zen-card p-4 bg-primary/5 border-primary/20 space-y-2">
             <p className="text-sm text-muted-foreground">
               <strong className="text-foreground">Dica:</strong> Respire fundo.
               Sinta o peso sair dos ombros.
             </p>
+            {hasGoogleTTS ? (
+              <p className="text-xs text-muted-foreground">
+                ✨ <strong>Voz Premium:</strong> Google Cloud TTS ativado (ultra realista)
+              </p>
+            ) : isSupported ? (
+              <p className="text-xs text-muted-foreground">
+                💡 Ative o "Guia de Voz" para ouvir as instruções narradas
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                ℹ️ Configure Google TTS para voz profissional (ver documentação)
+              </p>
+            )}
           </div>
         </div>
       </div>
